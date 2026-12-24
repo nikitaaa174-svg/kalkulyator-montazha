@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Калькулятор монтажа</title>
+<meta name="theme-color" content="#1f2937">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Монтаж">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:#f4f5f7;color:#1f2937;-webkit-font-smoothing:antialiased;padding-bottom:120px;
+       padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  header.top{background:linear-gradient(135deg,#1f2937,#0f172a);color:#fff;
+             padding:calc(26px + env(safe-area-inset-top)) 0 24px}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+  h1{margin:0 0 6px;font-size:22px;font-weight:650;letter-spacing:.2px}
+  header.top p{margin:0;color:#94a3b8;font-size:13px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 14px}
+  .btn{border:1px solid #d1d5db;background:#fff;color:#374151;padding:9px 14px;border-radius:9px;
+       font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn:hover{background:#f9fafb}
+  .btn.primary{background:#d97706;border-color:#d97706;color:#fff}
+  .btn.primary:hover{background:#b45309;border-color:#b45309}
+
+  .card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;margin-bottom:14px;
+        box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+             padding:12px 16px;background:#fbfbfc;border-bottom:1px solid #eef0f3}
+  .card-head h2{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#374151}
+  .card-head .muted{font-size:12px;color:#9ca3af}
+
+  .fields{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px 16px}
+  .fields label{display:flex;flex-direction:column;gap:5px;font-size:10.5px;text-transform:uppercase;
+                letter-spacing:.4px;color:#9ca3af;font-weight:700}
+  .fld{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;
+       color:#111827;text-transform:none;letter-spacing:0;font-weight:400;width:100%}
+  .fld:focus{outline:none;border-color:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.13)}
+
+  .group{background:#fff;border:1px solid #e5e7eb;border-radius:14px;margin-bottom:14px;overflow:hidden;
+         box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .group-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;
+              background:#fbfbfc;border-bottom:1px solid #eef0f3}
+  .group-head h2{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#374151}
+  .group-total{font-size:13px;color:#6b7280;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .group-total.active{color:#b45309;font-weight:650}
+  .group-note{padding:8px 16px;font-size:12px;color:#8a6d3b;background:#fffbeb;border-bottom:1px solid #f5ecd6}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;font-weight:700;
+     text-align:left;padding:8px 12px;border-bottom:1px solid #eef0f3}
+  td{padding:10px 12px;border-bottom:1px solid #f1f2f4;vertical-align:middle;font-size:14px}
+  tbody tr:last-child td{border-bottom:none}
+  td.num{color:#9ca3af;font-size:12px;width:40px;text-align:center;font-variant-numeric:tabular-nums}
+  td.name{line-height:1.35}
+  td.name small{color:#9ca3af;font-size:11px}
+  .name .variant{color:#b45309;font-weight:600}
+  td.price{width:170px}
+  td.qty{width:96px}
+  td.sum{width:130px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:#111827}
+  td.sum.zero{color:#c4c8ce}
+  .pair{display:flex;align-items:center;gap:6px;color:#9ca3af;font-size:13px}
+  .inp{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:7px 8px;font-size:13.5px;
+       font-family:inherit;color:#111827;text-align:right;background:#fff;font-variant-numeric:tabular-nums}
+  .inp:focus{outline:none;border-color:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.13)}
+  .inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .inp[type=number]{-moz-appearance:textfield}
+  .qty-in{text-align:center;font-weight:600}
+  .inp.sel-in{text-align:left;margin-top:7px;padding:7px 9px;font-size:13px;font-weight:500;cursor:pointer}
+  .price-view{display:block;text-align:right;font-weight:600;font-size:13.5px;color:#111827;
+              padding:7px 2px;font-variant-numeric:tabular-nums}
+  tr.item:hover td{background:#fcfcfd}
+
+  .adj{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px 16px;border-bottom:1px solid #f1f2f4}
+  .adj label{display:flex;flex-direction:column;gap:5px;font-size:10.5px;text-transform:uppercase;
+             letter-spacing:.4px;color:#9ca3af;font-weight:700}
+  .adj .inp{text-align:left;font-size:14px}
+  .summ{padding:6px 16px 16px}
+  .summ-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #eef0f3;font-size:14px}
+  .summ-row span{color:#6b7280}
+  .summ-row b{font-variant-numeric:tabular-nums;font-weight:600}
+  .summ-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:14px}
+  .summ-total span{font-size:13px;color:#6b7280;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+  .summ-total strong{font-size:24px;color:#111827;font-variant-numeric:tabular-nums}
+  .note{padding:0 16px 16px}
+  .note label{display:flex;flex-direction:column;gap:5px;font-size:10.5px;text-transform:uppercase;
+              letter-spacing:.4px;color:#9ca3af;font-weight:700}
+  .note textarea{border:1px solid #d1d5db;border-radius:8px;padding:9px 10px;font-family:inherit;font-size:13.5px;
+                 color:#111827;resize:vertical;text-transform:none;letter-spacing:0;font-weight:400}
+  .note textarea:focus{outline:none;border-color:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.13)}
+
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5e7eb;
+       box-shadow:0 -6px 20px rgba(16,24,40,.07);padding:12px 0;
+       padding-bottom:calc(12px + env(safe-area-inset-bottom));z-index:10}
+  .bar-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .bar-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:#9ca3af;font-weight:700}
+  .bar-total{font-size:24px;font-weight:700;color:#111827;font-variant-numeric:tabular-nums;line-height:1.2}
+  .bar-sub{font-size:12px;color:#9ca3af}
+  .bar-actions{display:flex;gap:8px}
+  .hint{font-size:12px;color:#9ca3af;margin:0 0 12px}
+
+  .print-only{display:none}
+  @media(max-width:760px){ .fields{grid-template-columns:1fr 1fr} }
+  @media(max-width:640px){
+    h1{font-size:18px}
+    td,th{padding:9px 8px}
+    td.price{width:128px} td.qty{width:70px} td.sum{width:96px;font-size:13px}
+    .bar-total{font-size:19px}
+    .fields,.adj{grid-template-columns:1fr}
+    th:nth-child(3){font-size:0}
+    th:nth-child(3)::after{content:"Цена";font-size:10.5px}
+  }
+  @media print{
+    body{background:#fff;padding-bottom:0}
+    .toolbar,.bar,.hint,#docCard,.adj,.note{display:none}
+    header.top{display:none}
+    .print-only{display:block}
+    .card{box-shadow:none}
+    .group{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+    .inp{border:none;padding:0;background:transparent;font-weight:600}
+    .sel-in{display:none!important}
+    .group-note{background:#fff;color:#666}
+    .ph-title{font-size:18px;font-weight:700;margin-bottom:4px}
+    .ph-sub{font-size:13px;color:#444;margin-bottom:10px}
+    .ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:13px;margin-bottom:14px}
+    .ph-grid span{color:#666}
+    .pn-title{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+    .print-note{font-size:12px;color:#333;margin-top:14px;padding-top:10px;border-top:1px solid #ddd}
+    .sign{margin-top:26px;font-size:13px;display:flex;flex-direction:column;gap:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Калькулятор стоимости монтажных работ</h1>
+    <p>Кухни · шкафы (кроме купе) · гардеробные из ЛДСП</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="print-only" id="printHead"></div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="installBtn" hidden onclick="installApp()">Установить приложение</button>
+    <button class="btn" onclick="resetAll()">Очистить расчёт</button>
+    <button class="btn" onclick="doPrint()">Печать / PDF</button>
+    <button class="btn primary" onclick="exportCSV()">Скачать расчёт (CSV)</button>
+  </div>
+  <p class="hint">Выберите вариант из списка и укажите количество — сумма пересчитается сразу. Минимальная сумма заказа — 1 000 ₽. Доставка не оказывается; вырезы в столешнице выполняются на производстве и закладываются на этапе проектирования.</p>
+
+  <section class="card" id="docCard">
+    <div class="card-head"><h2>Данные для КП</h2><span class="muted">печатаются в документе</span></div>
+    <div class="fields">
+      <label>Заказчик<input class="fld" id="f_client" placeholder="ФИО"></label>
+      <label>Телефон<input class="fld" id="f_phone" placeholder="+7 ___ ___ __ __"></label>
+      <label>Адрес объекта<input class="fld" id="f_addr" placeholder="город, улица, дом, кв."></label>
+      <label>№ КП<input class="fld" id="f_kp" placeholder="например, 245"></label>
+      <label>Дата<input class="fld" id="f_date" type="date"></label>
+      <label>Менеджер<input class="fld" id="f_manager" placeholder="имя"></label>
+      <label>Цены действительны до<input class="fld" id="f_valid" type="date"></label>
+    </div>
+  </section>
+
+  <div id="list"></div>
+
+  <section class="card">
+    <div class="card-head"><h2>Итог</h2><span class="muted" id="posCount"></span></div>
+    <div class="adj">
+      <label>Надбавка / коэффициент, %<input class="inp" id="markup" type="number" min="0" max="200" step="5" value="0"></label>
+      <label>Скидка на работы, %<input class="inp" id="discount" type="number" min="0" max="100" step="5" value="0"></label>
+    </div>
+    <div class="summ" id="summary"></div>
+    <div class="note">
+      <label>Примечание (печатается под расчётом)
+        <textarea id="f_note" rows="2">Стоимость указана за монтажные работы. Материалы, фурнитура и техника в стоимость не входят.</textarea>
+      </label>
+    </div>
+  </section>
+
+  <div class="print-only print-note" id="printNote"></div>
+  <div class="print-only sign">
+    <div>Исполнитель ______________________________ / ______________________________</div>
+    <div>Заказчик &nbsp;&nbsp; ______________________________ / ______________________________</div>
+  </div>
+</main>
+
+<div class="bar">
+  <div class="wrap bar-in">
+    <div>
+      <div class="bar-label">Итого к оплате</div>
+      <div class="bar-total" id="total">0 ₽</div>
+      <div class="bar-sub" id="totalSub">позиций: 0</div>
+    </div>
+    <div class="bar-actions">
+      <button class="btn" onclick="resetAll()">Очистить</button>
+      <button class="btn primary" onclick="exportCSV()">Скачать CSV</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MIN_ORDER = 1000;
+const STORE_KEY = 'calc_montazh_v3';
+
+const DATA = [
+  { title:'Проектирование',
+    note:'Выберите вариант из списка. Сложный проект — по договорённости: в выпадающем списке последний пункт, сумма вводится вручную.',
+    items:[
+    { id:'1', name:'Проектирование', unit:'проект', type:'select',
+      custom:{ label:'Сложный проект — договорная цена', step:500 },
+      options:[
+        { label:'Небольшая тумбочка', price:1000 },
+        { label:'Тумба под ТВ', price:3000 },
+        { label:'Шкаф до 1 п.м.', price:5000 },
+        { label:'Кухня до 3 м.п.', price:10000 },
+        { label:'Кухня более 3 м.п.', price:15000 }
+      ]}
+  ]},
+  { title:'Демонтаж', items:[
+    { id:'Д', name:'Демонтаж кухни', unit:'кухня', type:'select', options:[
+      { label:'до 3 м.п.', price:5000 },
+      { label:'более 3 м.п.', price:10000 }
+    ]}
+  ]},
+  { title:'Корпусная мебель — сборка и монтаж',
+    note:'Шкафы (кроме купе) и гардеробные из ЛДСП считаются по этим же позициям.',
+    items:[
+    { id:'2', name:'Сборка и монтаж модуля с дверцами', unit:'модуль', min:2000, max:2000 },
+    { id:'3', name:'Сборка и монтаж модуля с выдвижными ящиками', unit:'модуль', min:3000, max:3000 },
+    { id:'4', name:'Сборка и монтаж колонны (пенал)', unit:'шт.', min:3500, max:3500 },
+    { id:'5', name:'Сборка и монтаж стеклянного фасада', unit:'шт.', type:'select', options:[
+      { label:'высота до 1,5 м', price:3000 },
+      { label:'высота от 1,5 до 2,5 м', price:5000 }
+    ]}
+  ]},
+  { title:'Столешницы, фартук, плинтус',
+    note:'Вырезы под мойку и варочную панель выполняются на производстве и закладываются на этапе проектирования.',
+    items:[
+    { id:'6', name:'Монтаж фартука из мебельного щита + плинтус', unit:'компл.', type:'select', options:[
+      { label:'прямой, длиной до 3 м', price:3500 },
+      { label:'длиной более 3 м', price:5500 }
+    ]},
+    { id:'7', name:'Монтаж столешницы ЛДСП', unit:'шт.', type:'select', options:[
+      { label:'прямая', price:2000 },
+      { label:'угловая с еврозапилом', price:5000 }
+    ]},
+    { id:'8', name:'Монтаж столешницы HPL', unit:'шт.', type:'select', options:[
+      { label:'прямая', price:3500 },
+      { label:'угловая с еврозапилом', price:6000 }
+    ]}
+  ]},
+  { title:'Встраиваемая техника и мойка', items:[
+    { id:'9',  name:'Монтаж ПММ', unit:'шт.', min:3000, max:3000 },
+    { id:'10', name:'Монтаж встраиваемого духового шкафа', unit:'шт.', min:2000, max:2000 },
+    { id:'11', name:'Монтаж встраиваемого холодильника', unit:'шт.', min:3000, max:3000 },
+    { id:'12', name:'Монтаж встраиваемой СВЧ', unit:'шт.', min:2000, max:2000 },
+    { id:'13', name:'Монтаж встраиваемой варочной панели', unit:'шт.', min:2000, max:2000 },
+    { id:'14', name:'Монтаж раковины со смесителем — накладной', unit:'шт.', min:2000, max:2000 },
+    { id:'15', name:'Монтаж раковины со смесителем — подстольный монтаж', unit:'шт.', min:3000, max:3000 },
+    { id:'16', name:'Установка и подключение фильтра', unit:'шт.', min:1000, max:1000 },
+    { id:'18', name:'Монтаж вытяжки', unit:'шт.', min:2000, max:2000 }
+  ]},
+  { title:'Инженерные сети — вода и вентиляция', items:[
+    { id:'17а', name:'Монтаж разводки водоснабжения — простая (смеситель, ПММ)', unit:'компл.', min:2000, max:2000 },
+    { id:'17б', name:'Монтаж разводки водоснабжения — сложная (коллекторный узел)', unit:'компл.', min:4000, max:4000 },
+    { id:'19', name:'Прокладка трассы вентиляции', unit:'м.п.', min:1000, max:1000, qtyStep:0.5 }
+  ]},
+  { title:'Электрика и освещение', items:[
+    { id:'20', name:'Монтаж подсветки', unit:'комплекс', type:'select', options:[
+      { label:'прямая', price:3000 },
+      { label:'угловая', price:5000 }
+    ]},
+    { id:'21', name:'Установка розеток', unit:'шт.', min:300, max:300 }
+  ]},
+  { title:'Ручки и фурнитура', items:[
+    { id:'22', name:'Монтаж врезных ручек с подсветкой', unit:'модуль', min:500, max:500 },
+    { id:'24', name:'Накладные ручки', unit:'шт.', min:200, max:200 }
+  ]},
+  { title:'Условия монтажа', items:[
+    { id:'23', name:'Сложность монтажа (критическая неровность стен, полов, стеснённость)', unit:'ед.', min:5000, max:8000 }
+  ]}
+];
+
+const rows = [];
+const groupTotals = [];
+const markupEl = document.getElementById('markup');
+const discountEl = document.getElementById('discount');
+
+function fmt(n){
+  const v = Math.round(n * 100) / 100;
+  return v ? v.toLocaleString('ru-RU').replace(/\u00a0/g, ' ') : '0';
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function clamp(v, a, b){ return Math.min(b, Math.max(a, v)); }
+function moneyRange(min, max){
+  min = Math.round(min); max = Math.round(max);
+  if(min === 0 && max === 0) return '0 ₽';
+  return min === max ? fmt(min) + ' ₽' : fmt(min) + ' – ' + fmt(max) + ' ₽';
+}
+function fmtDate(iso){
+  const p = String(iso).split('-');
+  return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : iso;
+}
+
+function build(){
+  const listEl = document.getElementById('list');
+  DATA.forEach((g, gi) => {
+    const section = document.createElement('section');
+    section.className = 'group';
+    section.innerHTML =
+      '<div class="group-head"><h2>' + g.title + '</h2>' +
+      '<div class="group-total" data-g="' + gi + '">—</div></div>' +
+      (g.note ? '<div class="group-note">' + g.note + '</div>' : '') +
+      '<table><thead><tr>' +
+        '<th style="text-align:center">№</th><th>Наименование работ</th><th>Цена, ₽</th>' +
+        '<th style="text-align:center">Кол-во</th><th style="text-align:right">Сумма, ₽</th>' +
+      '</tr></thead><tbody></tbody></table>';
+    const tbody = section.querySelector('tbody');
+
+    g.items.forEach(it => {
+      const tr = document.createElement('tr');
+      tr.className = 'item';
+      const isSelect = it.type === 'select';
+      const isRange = !isSelect && it.min !== it.max;
+      const qStep = it.qtyStep || 1;
+
+      if(isSelect){
+        const opts = ['<option value="">— выберите вариант —</option>']
+          .concat(it.options.map((o, i) => '<option value="' + i + '">' + o.label + ' — ' + fmt(o.price) + ' ₽</option>'))
+          .concat(it.custom ? ['<option value="custom">' + it.custom.label + '</option>'] : []);
+        tr.innerHTML =
+          '<td class="num">' + it.id + '</td>' +
+          '<td class="name">' + it.name + '<br><small>цена за ' + it.unit + '</small>' +
+            '<small class="variant"></small>' +
+            '<select class="inp sel-in">' + opts.join('') + '</select></td>' +
+          '<td class="price"><span class="price-view">—</span>' +
+            '<input class="inp custom-in" type="number" min="0" step="' + ((it.custom && it.custom.step) || 500) + '" placeholder="сумма" hidden></td>' +
+          '<td class="qty"><input class="inp qty-in" type="number" min="0" step="' + qStep + '" value="0"></td>' +
+          '<td class="sum zero">—</td>';
+      } else {
+        const priceHTML = isRange
+          ? '<div class="pair"><input class="inp price-in" type="number" min="0" step="100" value="' + it.min + '">' +
+            '<span>–</span><input class="inp price-in" type="number" min="0" step="100" value="' + it.max + '"></div>'
+          : '<input class="inp price-in" type="number" min="0" step="100" value="' + it.min + '">';
+        tr.innerHTML =
+          '<td class="num">' + it.id + '</td>' +
+          '<td class="name">' + it.name + '<br><small>цена за ' + it.unit + '</small></td>' +
+          '<td class="price">' + priceHTML + '</td>' +
+          '<td class="qty"><input class="inp qty-in" type="number" min="0" step="' + qStep + '" value="0"></td>' +
+          '<td class="sum zero">—</td>';
+      }
+
+      tbody.appendChild(tr);
+      rows.push({
+        gi: gi, item: it, tr: tr,
+        type: isSelect ? 'select' : (isRange ? 'range' : 'fixed'),
+        qtyEl: tr.querySelector('.qty-in'),
+        sumEl: tr.querySelector('.sum'),
+        priceEls: tr.querySelectorAll('.price-in'),
+        selEl: tr.querySelector('.sel-in'),
+        variantEl: tr.querySelector('.variant'),
+        customEl: tr.querySelector('.custom-in'),
+        priceViewEl: tr.querySelector('.price-view')
+      });
+    });
+
+    listEl.appendChild(section);
+    groupTotals[gi] = section.querySelector('.group-total');
+  });
+}
+
+/* {min,max} или null, если позиция не выбрана */
+function readPrice(r){
+  if(r.type === 'select'){
+    const v = r.selEl.value;
+    if(v === ''){
+      r.priceViewEl.hidden = false;
+      r.priceViewEl.textContent = '—';
+      r.customEl.hidden = true;
+      r.variantEl.textContent = '';
+      return null;
+    }
+    if(v === 'custom'){
+      r.priceViewEl.hidden = true;
+      r.customEl.hidden = false;
+      r.variantEl.textContent = ' — по договорённости';
+      const p = Math.max(0, parseFloat(r.customEl.value) || 0);
+      return { min:p, max:p };
+    }
+    r.priceViewEl.hidden = false;
+    r.customEl.hidden = true;
+    const p = r.item.options[+v].price;
+    r.priceViewEl.textContent = fmt(p) + ' ₽';
+    r.variantEl.textContent = ' — ' + r.item.options[+v].label;
+    return { min:p, max:p };
+  }
+  if(r.type === 'range'){
+    let a = Math.max(0, parseFloat(r.priceEls[0].value) || 0);
+    let b = Math.max(0, parseFloat(r.priceEls[1].value) || 0);
+    if(b < a) b = a;
+    return { min:a, max:b };
+  }
+  const p = Math.max(0, parseFloat(r.priceEls[0].value) || 0);
+  return { min:p, max:p };
+}
+
+function totals(){
+  let baseMin = 0, baseMax = 0, positions = 0;
+  const perRow = [];
+
+  rows.forEach(r => {
+    const pr = readPrice(r);
+    const qty = Math.max(0, parseFloat(r.qtyEl.value) || 0);
+    if(pr === null || qty <= 0){
+      r.sumEl.textContent = '—';
+      r.sumEl.classList.add('zero');
+      perRow.push({ r:r, pr:pr, qty:qty, sMin:0, sMax:0, active:false });
+      return;
+    }
+    const sMin = qty * pr.min, sMax = qty * pr.max;
+    r.sumEl.textContent = moneyRange(sMin, sMax);
+    r.sumEl.classList.remove('zero');
+    positions++;
+    baseMin += sMin;
+    baseMax += sMax;
+    perRow.push({ r:r, pr:pr, qty:qty, sMin:sMin, sMax:sMax, active:true });
+  });
+
+  const mark = clamp(parseFloat(markupEl.value) || 0, 0, 200);
+  const disc = clamp(parseFloat(discountEl.value) || 0, 0, 100);
+
+  const amMin = baseMin * (1 + mark / 100);
+  const amMax = baseMax * (1 + mark / 100);
+  let tMin = amMin * (1 - disc / 100);
+  let tMax = amMax * (1 - disc / 100);
+
+  let minApplied = false;
+  if(tMin > 0 && tMin < MIN_ORDER){ tMin = MIN_ORDER; minApplied = true; }
+  if(tMax > 0 && tMax < MIN_ORDER){ tMax = MIN_ORDER; minApplied = true; }
+
+  return { perRow, baseMin, baseMax, mark, disc, amMin, amMax, tMin, tMax, minApplied, positions };
+}
+
+function calc(){
+  const t = totals();
+
+  const gMin = {}, gMax = {}, gHas = {};
+  t.perRow.forEach(x => {
+    if(!x.active) return;
+    gMin[x.r.gi] = (gMin[x.r.gi] || 0) + x.sMin;
+    gMax[x.r.gi] = (gMax[x.r.gi] || 0) + x.sMax;
+    gHas[x.r.gi] = true;
+  });
+  groupTotals.forEach((el, gi) => {
+    if(gHas[gi]){
+      el.textContent = moneyRange(gMin[gi], gMax[gi]);
+      el.classList.add('active');
+    } else {
+      el.textContent = '—';
+      el.classList.remove('active');
+    }
+  });
+
+  let h = '';
+  h += '<div class="summ-row"><span>Работы по прайсу</span><b>' + moneyRange(t.baseMin, t.baseMax) + '</b></div>';
+  if(t.mark > 0){
+    h += '<div class="summ-row"><span>Надбавка (коэффициент) +' + t.mark + ' %</span><b>+' +
+         moneyRange(t.amMin - t.baseMin, t.amMax - t.baseMax) + '</b></div>';
+  }
+  if(t.disc > 0){
+    h += '<div class="summ-row"><span>Скидка на работы −' + t.disc + ' %</span><b>−' +
+         moneyRange(t.amMin * t.disc / 100, t.amMax * t.disc / 100) + '</b></div>';
+  }
+  if(t.minApplied){
+    h += '<div class="summ-row"><span>Минимальная сумма заказа</span><b>' + fmt(MIN_ORDER) + ' ₽</b></div>';
+  }
+  h += '<div class="summ-total"><span>Итого к оплате</span><strong>' + moneyRange(t.tMin, t.tMax) + '</strong></div>';
+  document.getElementById('summary').innerHTML = h;
+
+  document.getElementById('total').textContent = moneyRange(t.tMin, t.tMax);
+  document.getElementById('totalSub').textContent =
+    'позиций: ' + t.positions + (t.minApplied ? ' · применён минимальный заказ' : '');
+  document.getElementById('posCount').textContent = t.positions ? 'позиций: ' + t.positions : '';
+
+  updatePrintHead();
+  save();
+}
+
+function updatePrintHead(){
+  const g = id => document.getElementById(id).value.trim();
+  let h = '<div class="ph-title">Калькуляция стоимости монтажных работ</div>';
+  const sub = [];
+  if(g('f_kp')) sub.push('КП № ' + g('f_kp'));
+  if(g('f_date')) sub.push('от ' + fmtDate(g('f_date')));
+  if(sub.length) h += '<div class="ph-sub">' + esc(sub.join(' ')) + '</div>';
+
+  const lines = [];
+  if(g('f_client')) lines.push(['Заказчик', g('f_client')]);
+  if(g('f_phone')) lines.push(['Телефон', g('f_phone')]);
+  if(g('f_addr')) lines.push(['Адрес объекта', g('f_addr')]);
+  if(g('f_manager')) lines.push(['Менеджер', g('f_manager')]);
+  if(g('f_valid')) lines.push(['Цены действительны до', fmtDate(g('f_valid'))]);
+  if(lines.length){
+    h += '<div class="ph-grid">' + lines.map(x => '<div><span>' + x[0] + ':</span> ' + esc(x[1]) + '</div>').join('') + '</div>';
+  }
+  document.getElementById('printHead').innerHTML = h;
+
+  const note = document.getElementById('f_note').value.trim();
+  document.getElementById('printNote').innerHTML = note
+    ? '<div class="pn-title">Примечание</div>' + esc(note).replace(/\n/g, '<br>')
+    : '';
+}
+
+function resetAll(){
+  rows.forEach(r => {
+    r.qtyEl.value = 0;
+    if(r.type === 'select'){
+      r.selEl.value = '';
+      r.customEl.value = '';
+      r.variantEl.textContent = '';
+    } else if(r.type === 'range'){
+      r.priceEls[0].value = r.item.min;
+      r.priceEls[1].value = r.item.max;
+    } else {
+      r.priceEls[0].value = r.item.min;
+    }
+  });
+  markupEl.value = 0;
+  discountEl.value = 0;
+  calc();
+}
+
+function save(){
+  try{
+    const fields = {};
+    ['f_client','f_phone','f_addr','f_kp','f_date','f_manager','f_valid'].forEach(id => {
+      fields[id] = document.getElementById(id).value;
+    });
+    const state = {
+      fields: fields,
+      markup: markupEl.value,
+      discount: discountEl.value,
+      note: document.getElementById('f_note').value,
+      rows: rows.map(r => {
+        const o = { q: r.qtyEl.value };
+        if(r.type === 'select'){ o.s = r.selEl.value; o.c = r.customEl.value; }
+        else { o.p = [].map.call(r.priceEls, e => e.value); }
+        return o;
+      })
+    };
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }catch(e){ /* недоступно — не критично */ }
+}
+
+function loadState(){
+  let st;
+  try{ st = JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){ return; }
+  if(!st) return;
+  Object.keys(st.fields || {}).forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = st.fields[id];
+  });
+  markupEl.value = st.markup != null ? st.markup : 0;
+  discountEl.value = st.discount != null ? st.discount : 0;
+  if(st.note != null) document.getElementById('f_note').value = st.note;
+  (st.rows || []).forEach((s, i) => {
+    const r = rows[i];
+    if(!r) return;
+    if(s.q != null) r.qtyEl.value = s.q;
+    if(r.type === 'select'){
+      if(s.s != null) r.selEl.value = s.s;
+      if(s.c != null && r.customEl) r.customEl.value = s.c;
+    } else if(s.p){
+      [].forEach.call(r.priceEls, (el, j) => { if(s.p[j] != null) el.value = s.p[j]; });
+    }
+  });
+}
+
+function exportCSV(){
+  const t = totals();
+  const g = id => document.getElementById(id).value.trim();
+  const L = [];
+
+  if(g('f_kp') || g('f_date')) L.push('КП № ' + g('f_kp') + (g('f_date') ? ' от ' + fmtDate(g('f_date')) : ''));
+  if(g('f_client')) L.push('Заказчик;' + g('f_client'));
+  if(g('f_phone')) L.push('Телефон;' + g('f_phone'));
+  if(g('f_addr')) L.push('Адрес объекта;' + g('f_addr'));
+  if(g('f_manager')) L.push('Менеджер;' + g('f_manager'));
+  if(g('f_valid')) L.push('Цены действительны до;' + fmtDate(g('f_valid')));
+  L.push('');
+  L.push(['№','Наименование работ','Вариант','Ед.','Цена, ₽','Кол-во','Сумма, ₽'].join(';'));
+
+  t.perRow.forEach(x => {
+    if(!x.active) return;
+    let variant = '';
+    if(x.r.type === 'select'){
+      variant = x.r.selEl.value === 'custom' ? 'договорная' : x.r.item.options[+x.r.selEl.value].label;
+    }
+    const price = (x.pr.min === x.pr.max) ? x.pr.min : (x.pr.min + ' – ' + x.pr.max);
+    const sum = (x.sMin === x.sMax) ? Math.round(x.sMin) : (Math.round(x.sMin) + ' – ' + Math.round(x.sMax));
+    L.push([x.r.item.id, x.r.item.name, variant, x.r.item.unit, price, x.qty, sum].join(';'));
+  });
+
+  L.push('');
+  L.push(['','Работы по прайсу','','','','', moneyRange(t.baseMin, t.baseMax)].join(';'));
+  if(t.mark > 0) L.push(['','Надбавка (коэффициент), ' + t.mark + ' %','','','','', '+' + moneyRange(t.amMin - t.baseMin, t.amMax - t.baseMax)].join(';'));
+  if(t.disc > 0) L.push(['','Скидка на работы, ' + t.disc + ' %','','','','', '−' + moneyRange(t.amMin * t.disc / 100, t.amMax * t.disc / 100)].join(';'));
+  if(t.minApplied) L.push(['','Минимальная сумма заказа','','','','', fmt(MIN_ORDER)].join(';'));
+  L.push(['','ИТОГО К ОПЛАТЕ','','','','', moneyRange(t.tMin, t.tMax)].join(';'));
+  L.push('');
+  L.push(['Примечание', document.getElementById('f_note').value.trim()].join(';'));
+
+  const text = '\uFEFF' + L.join('\r\n');
+  if (window.AndroidBridge && window.AndroidBridge.saveCsv) {
+    try { window.AndroidBridge.saveCsv('raschet_montazhnyh_rabot.csv', text); return; } catch(e) {}
+  }
+  const blob = new Blob([text], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'raschet_montazhnyh_rabot.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ── печать: в APK через системный диалог, в браузере — window.print() ── */
+function doPrint(){
+  if (window.AndroidBridge && window.AndroidBridge.printPage) {
+    AndroidBridge.printPage();
+  } else {
+    window.print();
+  }
+}
+
+/* ── инициализация ── */
+build();
+loadState();
+
+(function(){
+  const d = new Date();
+  const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dateEl = document.getElementById('f_date');
+  if(!dateEl.value) dateEl.value = iso;
+})();
+
+document.addEventListener('input', calc);
+document.addEventListener('change', function(e){
+  if(e.target.classList.contains('sel-in')){
+    const row = rows.filter(r => r.selEl === e.target)[0];
+    if(row && e.target.value !== '' && (parseFloat(row.qtyEl.value) || 0) === 0) row.qtyEl.value = 1;
+  }
+  calc();
+});
+
+calc();
+
+/* ── PWA: установка и офлайн ── */
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault();
+  deferredPrompt = e;
+  const b = document.getElementById('installBtn');
+  if(b) b.hidden = false;
+});
+
+function installApp(){
+  if(!deferredPrompt){
+    alert('Чтобы установить: в Chrome нажмите меню ⋮ → «Установить приложение», в Safari — «Поделиться» → «На экран Домой».');
+    return;
+  }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(){ deferredPrompt = null;
+    document.getElementById('installBtn').hidden = true; });
+}
+
+window.addEventListener('appinstalled', function(){
+  const b = document.getElementById('installBtn');
+  if(b) b.hidden = true;
+});
+
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

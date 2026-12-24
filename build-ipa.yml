@@ -1,0 +1,52 @@
+name: Build iOS IPA (unsigned)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build unsigned .app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project KalkulyatorMontazha.xcodeproj \
+            -scheme KalkulyatorMontazha \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package into .ipa (Payload/)
+        run: |
+          set -e
+          APP_PATH="build/Build/Products/Release-iphoneos/KalkulyatorMontazha.app"
+          ls -la "$APP_PATH"
+          mkdir -p out/Payload
+          cp -R "$APP_PATH" out/Payload/
+          cd out
+          zip -qr ../KalkulyatorMontazha-unsigned.ipa Payload
+          cd ..
+          ls -la KalkulyatorMontazha-unsigned.ipa
+          unzip -l KalkulyatorMontazha-unsigned.ipa | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalkulyator-montazha-ipa
+          path: KalkulyatorMontazha-unsigned.ipa
+          if-no-files-found: error
